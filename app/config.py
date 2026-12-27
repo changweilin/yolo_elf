@@ -303,6 +303,13 @@ class Settings:
     cameras: tuple[tuple[str, str], ...]
     max_cameras: int
     static_dir: Path
+    # Optional Google Colab GPU remote inference offloading (opt-in, env-var only).
+    colab_gpu_enabled: bool = False
+    colab_gpu_url: str = ""
+    colab_gpu_token: str = ""
+    colab_gpu_timeout_sec: float = 10.0
+    colab_gpu_allow_vlm: bool = True
+    colab_gpu_fallback_local: bool = False
 
     @property
     def task_model_map(self) -> dict[str, str]:
@@ -462,4 +469,10 @@ def get_settings() -> Settings:
         cameras=parse_cameras(os.getenv("CAMERAS", ""), max_cameras),
         max_cameras=max_cameras,
         static_dir=ROOT_DIR / "static",
+        colab_gpu_enabled=_bool_env("COLAB_GPU_ENABLED", False),
+        colab_gpu_url=os.getenv("COLAB_GPU_URL", "").strip(),
+        colab_gpu_token=os.getenv("COLAB_GPU_TOKEN", "").strip(),
+        colab_gpu_timeout_sec=_bounded_float_env("COLAB_GPU_TIMEOUT_SEC", 10.0, 1.0, 60.0),
+        colab_gpu_allow_vlm=_bool_env("COLAB_GPU_ALLOW_VLM", True),
+        colab_gpu_fallback_local=_bool_env("COLAB_GPU_FALLBACK_LOCAL", False),
     )

@@ -355,11 +355,27 @@ See **`TUNING.md`** for in-depth GPU/accuracy tuning, preset switching, open-voc
 | `app/metrics.py` | 把 `/api/status` 快照格式化成 Prometheus 文字指標（純函式）。 |
 | `app/auth.py` | 存取控制：共享權杖驗證與簽章 session cookie。 |
 | `app/config.py` | 環境變數驅動的 `Settings` 與驗證。 |
+| `app/colab_client.py` | 選用的 Google Colab GPU 遠端推論客戶端（環境變數控制、SSRF 防護、無 torch 相依）。 |
 | `static/` | 瀏覽器頁面與資產（recorder、viewer、settings）。 |
 | `scripts/` | PowerShell / Node / Python 輔助腳本：setup、run、bench、tailscale、靜態建置、模型 export（`export_engine.py`）、跨平台檢查（`check.mjs`）。 |
 | `tests/` | Pytest 測試套件。`conftest.py` 清空所有設定環境變數以隔離每個測試，`helpers.py` 放共用的 payload 建構函式。 |
 | `pyproject.toml` | pytest 與 ruff 設定（本專案不打包成套件）。 |
 | `TUNING.md` | GPU / 精度調校、preset 切換、開放詞彙與分類器完整說明。 |
+
+---
+
+## Colab GPU 遠端推論（選用）| Colab GPU Remote Inference (Opt-in)
+
+預設關閉（畫面絕不離開本機）。搭配 Google Drive 的 `yolo_elf_colab_gpu_tiers.ipynb` 啟用時，所有設定皆為**環境變數限定**（不開放執行階段 API 修改，具備 SSRF 防護）：
+
+| 環境變數 / Env Var | 預設值 / Default | 說明 / Description |
+| --- | --- | --- |
+| `COLAB_GPU_ENABLED` | `false` | 設為 `1` / `true` 才將影格送往 Colab GPU 推論。 |
+| `COLAB_GPU_URL` | `""` | Colab Worker 的 `https://` Tunnel 網址（阻擋非 HTTPS 與私網／本機 IP）。 |
+| `COLAB_GPU_TOKEN` | `""` | Bearer 驗證權杖（不進網址、不印 log）。 |
+| `COLAB_GPU_TIMEOUT_SEC` | `10.0` | 單次推論逾時秒數（範圍 `1.0`–`60.0`）。 |
+| `COLAB_GPU_ALLOW_VLM` | `true` | 啟用 Colab GPU 時是否一併將 VLM 通道交由遠端執行（T4: Florence-2-large-ft / L4: Qwen3-VL-4B / A100: Qwen3-VL-8B）。 |
+| `COLAB_GPU_FALLBACK_LOCAL` | `false` | 遠端失敗時是否自動退回本機偵測器（預設 `false` 快速報錯）。 |
 
 ---
 

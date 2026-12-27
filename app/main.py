@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.alerts import AlertEngine
 from app.auth import COOKIE_NAME, AuthGuard
+from app.colab_client import ColabGpuClient, ColabGpuError
 from app.config import Settings, get_settings
 from app.detector import DetectionError, YoloDetector, detection_error_payload
 from app.events import EventStore, SightingAggregator
@@ -51,6 +52,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     resolved_settings = settings or get_settings()
     detector = YoloDetector(resolved_settings)
     vlm_engine = VlmEngine(resolved_settings)
+    colab_client = ColabGpuClient(resolved_settings)
+
+    def _run_detect_frame(jpeg: bytes, frame_id: int, tracker_key: str) -> dict[str, Any]:
+        if colab_client.enabled:
+            try:
+                return colab_client.detect(
+                    jpeg,
+                    frame_id,
+                    task=resolved_settings.detect_task,
+                    conf=resolved_settings.conf_thresh,
+                    imgsz=resolved_settings.img_size,
+                )
+            except ColabGpuError as exc:
+                if not colab_client.fallback_local:
+                    raise DetectionError(str(exc)) from exc
+        return detector.detect(jpeg, frame_id, tracker_key)
+
+    def _run_vlm_frame(jpeg: bytes) -> dict[str, Any]:
+        if colab_client.allow_vlm:
+            try:
+                return colab_client.analyze_vlm(
+                    jpeg,
+                    mode="open_vocab" if resolved_settings.yolo_classes else "od",
+                    prompt=", ".join(resolved_settings.yolo_classes),
+                )
+            except ColabGpuError:
+                if not colab_client.fallback_local:
+                    raise
+        return vlm_engine.analyze(jpeg)
     registry = StreamRegistry(resolved_settings)
     recording_store = RecordingStore(resolved_settings)
     remote_storage = RemoteStorage(resolved_settings)
@@ -70,7 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             processing_started_at = time.time()
             try:
                 detection = await asyncio.to_thread(
-                    detector.detect,
+                    _run_detect_frame,
                     frame.jpeg,
                     frame.frame_id,
                     registry.tracker_key(camera_id),
@@ -109,7 +139,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if frame is None:
                     continue
                 try:
-                    result = await asyncio.to_thread(vlm_engine.analyze, frame.jpeg)
+                    result = await asyncio.to_thread(_run_vlm_frame, frame.jpeg)
                 except Exception:
                     # VlmError (load/inference) is already recorded in
                     # vlm_engine.status(); skip this tick and try next interval.

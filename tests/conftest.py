@@ -91,6 +91,13 @@ SETTINGS_ENV = frozenset(
         "AUTH_SESSION_TTL",
         "CAMERAS",
         "MAX_CAMERAS",
+        # opt-in Colab GPU remote inference
+        "COLAB_GPU_ENABLED",
+        "COLAB_GPU_URL",
+        "COLAB_GPU_TOKEN",
+        "COLAB_GPU_TIMEOUT_SEC",
+        "COLAB_GPU_ALLOW_VLM",
+        "COLAB_GPU_FALLBACK_LOCAL",
     }
 )
 
