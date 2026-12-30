@@ -113,10 +113,10 @@ class RecordingStore:
                     total_bytes += len(chunk)
                     if total_bytes > self.settings.recording_max_bytes:
                         raise HTTPException(status_code=413, detail="Recording is too large")
-                    output.write(chunk)
+                    await asyncio.to_thread(output.write, chunk)
             if total_bytes <= 0:
                 raise HTTPException(status_code=400, detail="Recording body is empty")
-            temp_path.replace(path)
+            await asyncio.to_thread(temp_path.replace, path)
         except Exception as exc:
             temp_path.unlink(missing_ok=True)
             await self._remember_error(str(exc))

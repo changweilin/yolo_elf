@@ -1,109 +1,84 @@
 # CLAUDE.md — YOLO Elf
 
-> Macro principles. Per-role detail lives in `.claude/skills/yolo-elf-*/SKILL.md`
-> (division of labour: `docs/ai-agent-matrix.md`). This file wins on conflict.
-> Written in English for agents; product copy is not — see rule 15.
+> Single source of truth for agent conventions and project invariants.
+> Open backlog lives in `TODO.md`. Product UI copy is zh-TW first.
 
 ## What this is
 
-FastAPI + WebSocket + framework-free static frontend, real-time detection. The
-phone (recorder) pushes JPEG frames to `/ws/camera`; a **single** GPU worker runs
-YOLO inference and broadcasts frames + boxes to every `/ws/viewer`. Inference is
-fully local; frames do not leave the host by default.
-
-Feature work is complete — tracking, alerts, ROI zones, SQLite history, auth,
-metrics, ONNX/TensorRT export, multi-camera, VLM channel, recordings, and the
-YOLO26 multi-head task channels (`detect`/`segment`/`pose`/`obb`/`openvocab`/
-`semantic`/`depth`, up to `MAX_ACTIVE_TASKS`, one raster head at a time). What
-remains is maintenance and incremental improvement.
+FastAPI + WebSocket + framework-free static frontend for real-time YOLO detection.
+The recorder (`/phone` or `/recorder`) pushes JPEG frames to `/ws/camera`; a **single**
+GPU worker runs inference and broadcasts frames + detections to `/ws/viewer`. Inference
+is local-first; frames never leave the host unless explicitly opted in.
 
 ## Module map
 
-- `app/` — one module per concern: `config` (settings), `main` (routes + worker),
-  `stream_state` (per-camera channels, frame queue), `detector` (inference),
-  `zones` / `alerts` / `events` (regions, rules, SQLite history), plus `auth`,
-  `metrics`, `recordings`, `remote_storage`, `vlm`.
-- `static/` — `phone` (recorder), `viewer` (display only), `history` / `settings`
-  / `login` pages, shared `app.css` / `theme.js` / `mode-switch.js`.
-- `scripts/` — PowerShell run/test/bench scripts + Node static build
-  (`build-static.mjs` produces the GitHub Pages demo).
-- `tests/` — `test_<feature>.py` unit tests + `test_app.py` over a real ASGI
-  lifespan.
-- Docs — `README.md` (features, settings table, API table, structure),
-  `TUNING.md` (operations and tuning).
+- `app/` — `config` (settings), `context` (`AppContext` dependency container),
+  `workers` (detection/VLM/event background loops), `main` (FastAPI routes & WS),
+  `stream_state` (per-camera channels + single-slot newest-frame queue),
+  `detector` & `detector_postprocess` (YOLO multi-head inference, 2nd-stage classifier,
+  cached raster encoding), `zones` / `alerts` / `events` (ROI, rules, SQLite sightings),
+  `auth`, `metrics`, `recordings`, `remote_storage`, `vlm`, `colab_client`.
+- `static/` — `phone` (recorder), `viewer` (display only), `settings`, `history`,
+  `login` (`login.js`), shared `app.css`, `ui-polish.css`, `theme.js`, `mode-switch.js`,
+  `status-pill.js`.
+- `scripts/` — PowerShell run/bench scripts, `export_engine.py`, `build-static.mjs`
+  (GitHub Pages demo), `check.mjs` (cross-platform lint + test + syntax checks).
+- `tests/` — `test_<feature>.py` unit tests + `test_app.py` over real ASGI lifespan.
+- Docs — `README.md` (overview, settings/API tables), `TUNING.md` (tuning & ops),
+  `TODO.md` (open backlog only).
 
-## Core principles
+## Core invariants
 
-**Architecture**
-1. A new feature is its own `app/<feature>.py`: pure functions + an
-   Engine/Registry class that fail-loud validates in `__init__(settings)`.
-2. GPU access is serialized by a **single** detection worker — never spawn a
-   thread per stream or per request to contend for the GPU. Low latency comes
-   from a single-slot queue that keeps only the newest frame and drops the rest,
-   not from queueing.
-3. Back every performance claim with `scripts/bench_detector.py`, never
-   intuition. GPU-only optimizations must degrade gracefully on CPU.
+**Architecture & performance**
+1. One feature = one `app/<feature>.py`: pure helpers + Engine/Registry that fails loud
+   in `__init__(settings)`.
+2. Serialize GPU access through a **single** detection worker and a single-slot
+   newest-frame queue (drop backlog instead of queueing).
+3. Verify performance claims with `scripts/bench_detector.py`; GPU optimizations must
+   degrade gracefully on CPU. Adaptive FPS may only throttle down, never exceed the
+   user-configured FPS ceiling.
 
-**Configuration**
-4. All settings go through the existing `app/config.py` helpers (`_bool_env`,
-   `_bounded_int_env`, `_bounded_float_env`, `_list_env`, `_choice_env`) and land
-   as `Settings` fields. Numbers must be bounded; errors must be specific.
-5. Defaults are the safest option and the closest to prior behavior. Anything
-   privacy-sensitive (remote upload, frames leaving the host) is opt-in.
+**Configuration, privacy & security**
+4. All settings go through `app/config.py` helpers (`_bool_env`, `_bounded_int_env`,
+   `_bounded_float_env`, `_list_env`, `_choice_env`) into `Settings`.
+5. Local-first default: off-box paths (remote storage, `REMOTE_STORAGE_INCLUDE_FRAME`,
+   Colab GPU) are opt-in and default off.
+6. Outbound endpoints (webhook, remote storage, Colab GPU URL) are **env-var only**
+   (SSRF guard). Never put tokens in URLs, responses, or logs.
 
-**Privacy and security**
-6. "Frames stay on the host" is a product promise: every path that ships a frame
-   off-box must be explicitly enabled.
-7. Outbound endpoints (webhook, remote storage URL) are **env-var only** — never
-   settable through a runtime API (SSRF guard). Tokens never go in URLs or logs.
+**Compatibility & contracts**
+7. Add dimensions without breaking defaults (empty `CAMERAS` = single camera; unset
+   `DETECT_TASKS` = single-head pipeline). Evolve SQLite via `ALTER TABLE ADD COLUMN`
+   and tolerate NULL in legacy rows.
+8. Frozen external contracts: WS `payload.type`, JSON-then-binary frame order, routes,
+   env var names, and existing DOM ids (never re-add `data-start-camera` or `stopButton`
+   to `phone.html`).
 
-**Compatibility**
-8. Add a dimension, don't swap behavior: new parameters are optional and absent
-   means the old path, bit-for-bit (e.g. empty `CAMERAS` = single camera, unset
-   `DETECT_TASKS` = the previous single-head pipeline).
-9. Evolve the SQLite schema with `ALTER TABLE ADD COLUMN`; tolerate NULL in old
-   rows.
-10. External contracts are frozen: WebSocket `payload.type` values, the
-    JSON-then-binary frame order, DOM ids, routes, env var names. Renaming
-    breaks them — add rather than rename.
-
-**Geometry and numbers**
-11. Boxes are `xyxy` in **source-image pixels**. Crossing the Python/JS boundary,
-    write down the source and target coordinate space before touching anything.
-    `clamp_xyxy` clips, `fitContain` mirrors CSS `object-fit: contain`, canvas is
-    corrected by `devicePixelRatio`; zones use 0–1 normalized coordinates.
+**Geometry**
+9. Boxes are `xyxy` in **source-image pixels**. `clamp_xyxy` clips in Python; `fitContain`
+   mirrors CSS `object-fit: contain` in JS; canvas scales by `devicePixelRatio`; ROI
+   zones use `0..1` normalized coordinates.
 
 **Testing**
-12. Every PR: `npm test` green. It runs `scripts/check.mjs` — ruff, pytest,
-    py_compile, and `node --check` over every `static/*.js` and `scripts/*.mjs`
-    — the same set CI runs on Windows and Linux. Exercise UI changes in a real
-    browser: headless tabs pause rAF, so canvas geometry needs manual checking.
-13. App-level tests run a real ASGI lifespan. Test isolation is central:
-    `tests/conftest.py` clears every settings env var before each test, and
-    `test_settings_env_covers_every_setting` fails when `app/config.py` grows a
-    variable that list is missing. Add new settings there, not to a local list.
-    Shared payload builders live in `tests/helpers.py`.
-14. The suite fakes `ultralytics` and never imports torch, so CI installs only
-    `requirements-ci.txt`. A green run proves nothing about the installed
-    Ultralytics version — for that, benchmark against the repo-root `.venv`.
+10. Keep `npm test` green (`scripts/check.mjs`: ruff, pytest, py_compile, JS syntax).
+11. `tests/conftest.py` clears every settings env var per test, enforced by
+    `test_settings_env_covers_every_setting`. Update `SETTINGS_ENV` whenever adding a
+    field to `app/config.py`. Shared payload builders live in `tests/helpers.py`.
+12. CI fakes `ultralytics` and never imports torch (`requirements-ci.txt`). Real model
+    checks run against the repo-root `.venv`.
 
-**Docs and demo**
-15. Shipping a feature means code + tests + README (settings/API tables) +
-    TUNING (how to operate it) + a matching static-demo surface, in one pass.
-    Doc tables must match `app/config.py` exactly.
-16. Product copy is zh-TW first, README bilingual, commit messages zh-TW. Keep UI
-    labels short so the mobile topbar does not overflow.
+**Copy & terminology (zh-TW first)**
+13. Product UI copy is Traditional Chinese (`zh-TW`) with concise labels; README is
+    bilingual; commit messages are zh-TW.
+14. Key terms: bounding box = `偵測框`, confidence = `信心門檻`, ROI zone = `ROI 區域`,
+    sighting = `出現紀錄`, frame = `影格`.
 
 ## Commands
 
 | Purpose | Command |
 | --- | --- |
-| All checks | `npm test` (Windows: `npm.cmd run test`) |
+| All checks | `npm test` |
 | Lint only | `npm run lint` |
 | Static demo build | `npm run build` |
-| Local dev | `npm run dev:local` → `/phone`, `/viewer` |
+| Local dev | `npm run dev:local` |
 | Benchmark | `.\scripts\bench.ps1 -Frames 20 -Warmup 3 -Device cpu -ImgSize 960 -Quality 0.85` |
-
-CI (`.github/workflows/ci.yml`) runs the checks and the static build on both
-windows-latest and ubuntu-latest, resolves the full `requirements.txt` without
-installing it, and deploys GitHub Pages from `main`.

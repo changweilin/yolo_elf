@@ -6,6 +6,10 @@ testpaths = ["tests"]
 # repo root, because that is what puts `app` on sys.path.
 pythonpath = ["."]
 addopts = "-q --strict-markers --strict-config"
+markers = [
+    "unit: fast isolated unit tests without ASGI lifespan",
+    "integration: ASGI lifespan and WebSocket integration tests",
+]
 # An exception escaping a __del__ or an asyncio callback is otherwise reported
 # as a warning and the test still passes.
 filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]

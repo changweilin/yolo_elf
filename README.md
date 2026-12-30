@@ -356,7 +356,7 @@ See **`TUNING.md`** for in-depth GPU/accuracy tuning, preset switching, open-voc
 | `app/auth.py` | 存取控制：共享權杖驗證與簽章 session cookie。 |
 | `app/config.py` | 環境變數驅動的 `Settings` 與驗證。 |
 | `app/colab_client.py` | 選用的 Google Colab GPU 遠端推論客戶端（環境變數控制、SSRF 防護、無 torch 相依）。 |
-| `static/` | 瀏覽器頁面與資產（recorder、viewer、settings）。 |
+| `static/` | 瀏覽器頁面與資產（recorder、viewer、settings、history、login）。 |
 | `scripts/` | PowerShell / Node / Python 輔助腳本：setup、run、bench、tailscale、靜態建置、模型 export（`export_engine.py`）、跨平台檢查（`check.mjs`）。 |
 | `tests/` | Pytest 測試套件。`conftest.py` 清空所有設定環境變數以隔離每個測試，`helpers.py` 放共用的 payload 建構函式。 |
 | `pyproject.toml` | pytest 與 ruff 設定（本專案不打包成套件）。 |

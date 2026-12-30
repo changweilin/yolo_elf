@@ -3,35 +3,35 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>YOLO Elf Settings</title>
+    <title>YOLO Elf 設定</title>
     <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
     <script src="/static/theme.js"></script>
-    <link rel="stylesheet" href="/static/app.css?v=ui-11" />
+    <link rel="stylesheet" href="/static/app.css?v=ui-12" />
   </head>
   <body class="settings-page">
     <main class="settings-shell">
       <header class="hud topbar settings-topbar">
         <div class="brand"><img src="/static/logo.svg" alt="YOLO Elf" /></div>
-        <nav class="role-switch" aria-label="Mode">
-          <a href="/recorder" aria-label="Recorder" title="Recorder">
+        <nav class="role-switch" aria-label="頁面切換">
+          <a href="/recorder" aria-label="錄影端" title="錄影端">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
               <circle cx="12" cy="13" r="4"></circle>
             </svg>
           </a>
-          <a href="/viewer" aria-label="Viewer" title="Viewer">
+          <a href="/viewer" aria-label="監看端" title="監看端">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
               <circle cx="12" cy="12" r="3"></circle>
             </svg>
           </a>
-          <a href="/settings" aria-current="page" aria-label="Settings" title="Settings">
+          <a href="/settings" aria-current="page" aria-label="設定" title="設定">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
           </a>
-          <a href="/history" aria-label="History" title="History">
+          <a href="/history" aria-label="歷史紀錄" title="歷史紀錄">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <circle cx="12" cy="12" r="9"></circle>
               <path d="M12 7v5l3 2"></path>
@@ -39,7 +39,7 @@
           </a>
         </nav>
         <div class="topbar-actions">
-          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle theme" title="Toggle theme">
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="切換深淺主題" title="切換深淺主題">
             <svg class="theme-icon theme-icon-sun" data-theme-icon-sun aria-hidden="true" viewBox="0 0 24 24" focusable="false">
               <circle cx="12" cy="12" r="4"></circle>
               <path d="M12 2v2"></path>
@@ -59,18 +59,12 @@
       </header>
 
       <div class="settings-body">
-        <!-- Applies on click, unlike the form below: the head set is a live
-             server-side switch (one GPU worker for the whole machine), so there
-             is nothing to stage and every viewer sees it at once.
-             Split into two tabs by what the head draws, because that is what
-             decides whether two heads can be shown at the same time:
-               · 物件疊加 — per-instance boxes/masks/skeletons that composite
-                 freely, so these are checkboxes and any mix may run at once.
-               · 整張畫面 — full-frame rasters; each repaints every pixel, so
-                 picking one clears the other. -->
         <section class="settings-card" aria-labelledby="taskTitle">
           <div class="panel-header">
-            <span class="panel-title" id="taskTitle">任務通道</span>
+            <div class="panel-title-group">
+              <span class="panel-title" id="taskTitle">任務通道</span>
+              <span class="panel-badge">點擊即時生效</span>
+            </div>
             <span id="taskState" class="chip warn">載入中…</span>
           </div>
 
@@ -81,75 +75,38 @@
 
           <div class="task-control">
             <div class="task-tabs" role="tablist" aria-label="任務類別">
-              <button
-                type="button"
-                role="tab"
-                id="taskTabBox"
-                data-task-tab="box"
-                aria-selected="true"
-                aria-controls="taskPanelBox"
-              >
-                物件疊加
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id="taskTabRaster"
-                data-task-tab="raster"
-                aria-selected="false"
-                aria-controls="taskPanelRaster"
-              >
-                整張畫面
-              </button>
+              <button type="button" role="tab" id="taskTabBox" data-task-tab="box" aria-selected="true" aria-controls="taskPanelBox">物件疊加</button>
+              <button type="button" role="tab" id="taskTabRaster" data-task-tab="raster" aria-selected="false" aria-controls="taskPanelRaster">整張畫面</button>
             </div>
             <div id="taskPanelBox" class="task-chips" role="tabpanel" aria-labelledby="taskTabBox">
               <button type="button" class="task-chip" data-detect-task="detect" aria-pressed="true" title="物件偵測：方框 + 追蹤 + 區域 / 告警 / 歷史">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <rect x="3" y="5" width="11" height="9" rx="1"></rect>
-                  <rect x="11" y="11" width="10" height="8" rx="1"></rect>
-                </svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="11" height="9" rx="1"></rect><rect x="11" y="11" width="10" height="8" rx="1"></rect></svg>
                 物件
               </button>
               <button type="button" class="task-chip" data-detect-task="segment" aria-pressed="false" title="實例分割：每個物件的輪廓多邊形">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M4 14c1-6 6-9 10-8s6 5 5 9-5 7-9 6-7-3-6-7z"></path>
-                  <path d="M8 13c.5-2.5 2.5-4 4.5-3.5"></path>
-                </svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 14c1-6 6-9 10-8s6 5 5 9-5 7-9 6-7-3-6-7z"></path><path d="M8 13c.5-2.5 2.5-4 4.5-3.5"></path></svg>
                 分割
               </button>
               <button type="button" class="task-chip" data-detect-task="pose" aria-pressed="false" title="姿態估計：人體骨架關鍵點">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <circle cx="12" cy="4" r="2"></circle>
-                  <path d="M12 6v7M12 8l-4 3M12 8l4 3M12 13l-3 7M12 13l3 7"></path>
-                </svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="4" r="2"></circle><path d="M12 6v7M12 8l-4 3M12 8l4 3M12 13l-3 7M12 13l3 7"></path></svg>
                 姿態
               </button>
-              <button type="button" class="task-chip" data-detect-task="obb" aria-pressed="false" title="旋轉框：可傾斜的方框（空拍 / 遙測常用）">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <rect x="5" y="7" width="14" height="10" rx="1" transform="rotate(-20 12 12)"></rect>
-                </svg>
+              <button type="button" class="task-chip" data-detect-task="obb" aria-pressed="false" title="旋轉框：可傾斜的方框">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="7" width="14" height="10" rx="1" transform="rotate(-20 12 12)"></rect></svg>
                 旋轉框
               </button>
-              <button type="button" class="task-chip" data-detect-task="openvocab" aria-pressed="false" title="開放詞彙（YOLOE-26）：用下面的「開放詞彙類別」文字提示自訂要找什麼">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <circle cx="11" cy="11" r="6"></circle>
-                  <path d="M20 20l-4.5-4.5M9 11h4M11 9v4"></path>
-                </svg>
+              <button type="button" class="task-chip" data-detect-task="openvocab" aria-pressed="false" title="開放詞彙（YOLOE-26）：用文字提示自訂類別">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5M9 11h4M11 9v4"></path></svg>
                 開放詞彙
               </button>
             </div>
             <div id="taskPanelRaster" class="task-chips" role="tabpanel" aria-labelledby="taskTabRaster" hidden>
-              <button type="button" class="task-chip" data-detect-task="semantic" aria-pressed="false" title="語意分割：整張畫面逐像素分類（無方框）">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M3 4h8v7H3zM11 4h10v7H11zM3 11h6v9H3zM9 11h12v9H9z"></path>
-                </svg>
+              <button type="button" class="task-chip" data-detect-task="semantic" aria-pressed="false" title="語意分割：整張畫面逐像素分類">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h8v7H3zM11 4h10v7H11zM3 11h6v9H3zM9 11h12v9H9z"></path></svg>
                 語意
               </button>
-              <button type="button" class="task-chip" data-detect-task="depth" aria-pressed="false" title="單目深度估計：逐像素距離（亮＝近，無方框）">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M3 20l9-16 9 16z"></path>
-                  <path d="M7.5 12h9M9.7 16h4.6"></path>
-                </svg>
+              <button type="button" class="task-chip" data-detect-task="depth" aria-pressed="false" title="單目深度估計：逐像素距離（亮＝近）">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 20l9-16 9 16z"></path><path d="M7.5 12h9M9.7 16h4.6"></path></svg>
                 深度
               </button>
             </div>
@@ -160,7 +117,10 @@
 
         <section class="settings-card" aria-labelledby="settingsTitle">
           <div class="panel-header">
-            <span class="panel-title" id="settingsTitle">辨識設定</span>
+            <div class="panel-title-group">
+              <span class="panel-title" id="settingsTitle">辨識設定</span>
+              <span class="panel-badge">調整後按套用</span>
+            </div>
             <span id="settingsState" class="chip warn">載入中…</span>
           </div>
 
@@ -178,60 +138,6 @@
               </div>
             </div>
 
-            <label class="settings-row" for="fastModelInput">
-              <span class="settings-label">快速模型</span>
-              <input id="fastModelInput" type="text" list="modelPresets" autocomplete="off" spellcheck="false" placeholder="yolo26s.pt" />
-            </label>
-
-            <label class="settings-row" for="accurateModelInput">
-              <span class="settings-label">精準模型</span>
-              <input id="accurateModelInput" type="text" list="modelPresets" autocomplete="off" spellcheck="false" placeholder="yolo26x.pt" />
-            </label>
-
-            <!-- Curated presets shared by both model inputs. Inputs stay free-text
-                 so custom paths and open-vocab models still work; this only adds
-                 quick-pick suggestions. First use auto-downloads the weights. -->
-            <datalist id="modelPresets">
-              <option value="yolo26n.pt" label="YOLO26 · COCO 80 類 · 最快"></option>
-              <option value="yolo26s.pt" label="YOLO26 · COCO 80 類 · 快速"></option>
-              <option value="yolo26m.pt" label="YOLO26 · COCO 80 類 · 平衡"></option>
-              <option value="yolo26l.pt" label="YOLO26 · COCO 80 類 · 偏準"></option>
-              <option value="yolo26x.pt" label="YOLO26 · COCO 80 類 · 最準"></option>
-              <option value="yolov8n.pt" label="YOLOv8 · COCO 80 類 · 最快"></option>
-              <option value="yolov8s.pt" label="YOLOv8 · COCO 80 類 · 快速"></option>
-              <option value="yolov8x.pt" label="YOLOv8 · COCO 80 類 · 最準"></option>
-              <option value="yolov8x-oiv7.pt" label="Open Images V7 · 600 類（含更多動植物）"></option>
-              <option value="yolov8x-worldv2.pt" label="YOLO-World · 開放詞彙（搭配下方類別）"></option>
-            </datalist>
-
-            <label class="settings-row" for="classesInput">
-              <span class="settings-label">開放詞彙類別</span>
-              <input id="classesInput" type="text" autocomplete="off" spellcheck="false" placeholder="person, backpack, fire extinguisher" />
-            </label>
-            <p class="settings-hint">以逗號分隔，僅在使用 YOLO-World／YOLOE（如 <code>yolov8x-worldv2.pt</code>）模型時生效；留空則用模型內建類別。</p>
-
-            <label class="settings-row" for="classifierModelInput">
-              <span class="settings-label">物種分類模型</span>
-              <input id="classifierModelInput" type="text" list="classifierPresets" autocomplete="off" spellcheck="false" placeholder="留空＝關閉" />
-            </label>
-            <datalist id="classifierPresets">
-              <option value="yolov8n-cls.pt" label="ImageNet 1000 類 · 最快"></option>
-              <option value="yolov8s-cls.pt" label="ImageNet 1000 類 · 快速"></option>
-              <option value="yolov8x-cls.pt" label="ImageNet 1000 類 · 最準"></option>
-            </datalist>
-            <p class="settings-hint">第二段分類器：對每個偵測框再裁切辨識，標出更細的物種（圖鑑用）。留空＝關閉，只做偵測。</p>
-
-            <label class="settings-row" for="classifierMinConfInput">
-              <span class="settings-label">物種信心門檻</span>
-              <input id="classifierMinConfInput" type="number" min="0" max="1" step="0.05" placeholder="0.0" />
-            </label>
-
-            <label class="settings-row" for="classifierMaxBoxesInput">
-              <span class="settings-label">最多分類框數</span>
-              <input id="classifierMaxBoxesInput" type="number" min="1" max="100" step="1" placeholder="5" />
-            </label>
-            <p class="settings-hint">節流：每幀只對面積最大的前 N 個框做物種分類，其餘框維持偵測標籤；框多時可避免拖慢。</p>
-
             <label class="settings-row" for="confInput">
               <span class="settings-label">信心門檻</span>
               <input id="confInput" type="number" min="0" max="1" step="0.05" placeholder="0.2" />
@@ -242,23 +148,73 @@
               <input id="imgSizeInput" type="number" min="32" max="4096" step="32" placeholder="1280" />
             </label>
 
-            <label class="settings-row" for="maxDetInput">
-              <span class="settings-label">最多偵測框數</span>
-              <!-- step must stay 1: any integer in range is valid server-side, and a
-                   coarser step would fail HTML5 validation (silently blocking the
-                   whole form's submit) for values that the API accepts. -->
-              <input id="maxDetInput" type="number" min="1" max="1000" step="1" placeholder="300" />
+            <label class="settings-row" for="classesInput">
+              <span class="settings-label">開放詞彙類別</span>
+              <input id="classesInput" type="text" autocomplete="off" spellcheck="false" placeholder="person, backpack, fire extinguisher" />
             </label>
 
-            <div class="settings-row">
-              <label class="settings-label" id="end2endLabel">NMS-free 端到端</label>
-              <div id="end2endGroup" class="segmented-control segmented-compact" role="group" aria-labelledby="end2endLabel">
-                <button type="button" data-end2end="auto" aria-pressed="true" title="沿用模型權重內建的頭部設定">自動</button>
-                <button type="button" data-end2end="on" aria-pressed="false" title="強制使用一對一頭部，不跑 NMS">開</button>
-                <button type="button" data-end2end="off" aria-pressed="false" title="強制使用一對多頭部，照舊跑 NMS">關</button>
+            <details class="advanced-drawer">
+              <summary class="advanced-drawer-summary">進階模型與硬體參數</summary>
+              <div class="advanced-drawer-body">
+                <label class="settings-row" for="fastModelInput">
+                  <span class="settings-label">快速模型</span>
+                  <input id="fastModelInput" type="text" list="modelPresets" autocomplete="off" spellcheck="false" placeholder="yolo26s.pt" />
+                </label>
+
+                <label class="settings-row" for="accurateModelInput">
+                  <span class="settings-label">精準模型</span>
+                  <input id="accurateModelInput" type="text" list="modelPresets" autocomplete="off" spellcheck="false" placeholder="yolo26x.pt" />
+                </label>
+
+                <datalist id="modelPresets">
+                  <option value="yolo26n.pt" label="YOLO26 · COCO 80 類 · 最快"></option>
+                  <option value="yolo26s.pt" label="YOLO26 · COCO 80 類 · 快速"></option>
+                  <option value="yolo26m.pt" label="YOLO26 · COCO 80 類 · 平衡"></option>
+                  <option value="yolo26l.pt" label="YOLO26 · COCO 80 類 · 偏準"></option>
+                  <option value="yolo26x.pt" label="YOLO26 · COCO 80 類 · 最準"></option>
+                  <option value="yolov8n.pt" label="YOLOv8 · COCO 80 類 · 最快"></option>
+                  <option value="yolov8s.pt" label="YOLOv8 · COCO 80 類 · 快速"></option>
+                  <option value="yolov8x.pt" label="YOLOv8 · COCO 80 類 · 最準"></option>
+                  <option value="yolov8x-oiv7.pt" label="Open Images V7 · 600 類"></option>
+                  <option value="yolov8x-worldv2.pt" label="YOLO-World · 開放詞彙"></option>
+                </datalist>
+
+                <label class="settings-row" for="classifierModelInput">
+                  <span class="settings-label">物種分類模型</span>
+                  <input id="classifierModelInput" type="text" list="classifierPresets" autocomplete="off" spellcheck="false" placeholder="留空＝關閉" />
+                </label>
+                <datalist id="classifierPresets">
+                  <option value="yolov8n-cls.pt" label="ImageNet 1000 類 · 最快"></option>
+                  <option value="yolov8s-cls.pt" label="ImageNet 1000 類 · 快速"></option>
+                  <option value="yolov8x-cls.pt" label="ImageNet 1000 類 · 最準"></option>
+                </datalist>
+
+                <label class="settings-row" for="classifierMinConfInput">
+                  <span class="settings-label">物種信心門檻</span>
+                  <input id="classifierMinConfInput" type="number" min="0" max="1" step="0.05" placeholder="0.0" />
+                </label>
+
+                <label class="settings-row" for="classifierMaxBoxesInput">
+                  <span class="settings-label">最多分類框數</span>
+                  <input id="classifierMaxBoxesInput" type="number" min="1" max="100" step="1" placeholder="5" />
+                </label>
+
+                <label class="settings-row" for="maxDetInput">
+                  <span class="settings-label">最多偵測框數</span>
+                  <input id="maxDetInput" type="number" min="1" max="1000" step="1" placeholder="300" />
+                </label>
+
+                <div class="settings-row">
+                  <label class="settings-label" id="end2endLabel">NMS-free 端到端</label>
+                  <div id="end2endGroup" class="segmented-control segmented-compact" role="group" aria-labelledby="end2endLabel">
+                    <button type="button" data-end2end="auto" aria-pressed="true" title="沿用模型權重內建設定">自動</button>
+                    <button type="button" data-end2end="on" aria-pressed="false" title="強制一對一頭部（不跑 NMS）">開</button>
+                    <button type="button" data-end2end="off" aria-pressed="false" title="強制一對多頭部（跑 NMS）">關</button>
+                  </div>
+                </div>
+                <p class="settings-hint">僅 YOLO26／YOLOv10 具端到端頭部；調整延遲請優先改「影像尺寸」或匯出 ONNX/TensorRT。</p>
               </div>
-            </div>
-            <p class="settings-hint">僅 YOLO26／YOLOv10 權重有端到端頭部：開啟後直接輸出去重後的框、不跑 NMS，也就沒有 <code>iou</code> 門檻。<strong>自動</strong>＝沿用權重預設（YOLOv8／v11 等舊模型無此頭部，三個選項一律等同關閉）。本機 PyTorch 推論下開關它<strong>不會變快</strong>（實測略慢，見 <code>TUNING.md</code>），但會改變框數；要調延遲請改影像尺寸或改用匯出模型。</p>
+            </details>
 
             <div class="settings-actions">
               <button id="resetButton" type="button" class="compact-button">重設</button>
@@ -268,58 +224,36 @@
           </form>
         </section>
 
-        <section class="settings-card settings-guide" aria-labelledby="guideTitle">
-          <div class="panel-header">
-            <span class="panel-title" id="guideTitle">設置流程</span>
-          </div>
+        <details class="settings-card settings-guide">
+          <summary class="panel-header collapsible-header">
+            <span class="panel-title" id="guideTitle">快速設定說明</span>
+            <span class="panel-badge">展開</span>
+          </summary>
           <ol class="settings-steps">
-            <li><strong>選任務</strong>：最上面的「任務通道」決定偵測器跑哪幾顆頭，點一下立即生效、不必按套用。「物件疊加」分頁內可同時勾選多個（最多 4 個，每多一個就在同一張影格多跑一次推論）；「整張畫面」的語意與深度互斥。至少要留一個。</li>
-            <li><strong>選模型</strong>：填入快速／精準模型檔名。一般物件用 <code>yolo26x.pt</code>（COCO 80 類，NMS-free）或 <code>yolov8x-oiv7.pt</code>（Open Images 600 類）；專用任務（人臉、車牌、安全帽）填下載好的 <code>.pt</code>。首次使用會自動下載權重。</li>
-            <li><strong>開放詞彙（選用）</strong>：模型填 <code>yolov8x-worldv2.pt</code>，在「開放詞彙類別」輸入要偵測的詞，例如 <code>person, backpack</code>。</li>
-            <li><strong>物種圖鑑（選用）</strong>：在「物種分類模型」填 <code>yolov8x-cls.pt</code>（ImageNet 1000 類），偵測框會再經第二段分類標出物種；「物種信心門檻」可過濾低信心的猜測。留空＝關閉。</li>
-            <li><strong>調靈敏度</strong>：信心門檻越低召回越高、誤判越多；影像尺寸越大小物件越清楚但越慢。畫面物件很多時可調高「最多偵測框數」（預設 300）。</li>
-            <li><strong>NMS-free（選用）</strong>：用 YOLO26 權重時維持「自動」即可；想與舊行為逐項比較，切到「關」會改走一對多頭部 + NMS，重疊框會被壓掉。這不是效能開關。</li>
-            <li><strong>套用</strong>：按「套用」即時生效，不必重啟。換模型後下一張影格才載入新權重，第一張會略慢。</li>
-            <li><strong>確認</strong>：右上狀態顯示 <code>已套用</code> 即成功；回 Viewer 頁即可看到效果。</li>
+            <li><strong>選任務</strong>：「任務通道」點一下即時生效；「物件疊加」最多同時開 4 頭，「整張畫面」語意與深度互斥。</li>
+            <li><strong>調精準度</strong>：切換「快速 / 精準」或調整信心門檻與影像尺寸，按「套用」即生效、免重啟。</li>
+            <li><strong>進階客製</strong>：展開「進階模型與硬體參數」即可換用自訂 <code>.pt</code>、開放詞彙或第二段物種分類模型。</li>
           </ol>
-          <p class="settings-hint">辨識參數集中在這一頁，Viewer 只負責顯示結果與現場操作（顯示過濾、ROI 區域、相機切換、存圖）。想開機就帶設定，可改用環境變數或 <code>run.ps1</code> 參數（見 <code>TUNING.md</code>）。右上角 Recorder／Viewer／Settings 按鈕可切換頁面。</p>
-        </section>
+        </details>
 
-        <section class="settings-card settings-about" aria-labelledby="aboutTitle">
-          <div class="panel-header">
-            <span class="panel-title" id="aboutTitle">About Me</span>
-          </div>
+        <details class="settings-card settings-about">
+          <summary class="panel-header collapsible-header">
+            <span class="panel-title" id="aboutTitle">關於 YOLO Elf</span>
+            <span class="panel-badge">Chang Wei Lin</span>
+          </summary>
           <div class="about-body">
-            <p class="about-name">Chang Wei Lin</p>
             <blockquote class="about-quote">
               <p lang="zh-Hant">我愛星空至深，無懼黑夜。</p>
               <p lang="en">We have loved the stars too fondly to fear the dark.</p>
               <footer>— <cite>The Old Astronomer</cite>, Sarah Williams</footer>
             </blockquote>
             <nav class="about-links" aria-label="Links">
-              <a class="about-link" href="https://github.com/changweilin" target="_blank" rel="noopener noreferrer">
-                <svg class="about-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path fill="currentColor" d="M12 .5C5.37.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.28-.01-1.04-.02-2.04-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.34-5.47-5.95 0-1.31.47-2.39 1.24-3.23-.12-.31-.54-1.53.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.24 2.87.12 3.18.77.84 1.24 1.92 1.24 3.23 0 4.62-2.81 5.64-5.49 5.94.43.37.81 1.1.81 2.22 0 1.6-.01 2.89-.01 3.28 0 .32.22.7.83.58A12.01 12.01 0 0 0 24 12.5C24 5.87 18.63.5 12 .5z"/>
-                </svg>
-                <span>GitHub</span>
-              </a>
-              <a class="about-link" href="https://www.linkedin.com/in/wei-lin-chang-ba38049a/" target="_blank" rel="noopener noreferrer">
-                <svg class="about-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.22.79 24 1.77 24h20.45c.98 0 1.78-.78 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/>
-                </svg>
-                <span>LinkedIn</span>
-              </a>
-              <a class="about-link" href="https://changweilin.github.io/demo_link/" target="_blank" rel="noopener noreferrer">
-                <svg class="about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <path d="M2 12h20"></path>
-                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                </svg>
-                <span>Portfolio</span>
-              </a>
+              <a class="about-link" href="https://github.com/changweilin" target="_blank" rel="noopener noreferrer">GitHub</a>
+              <a class="about-link" href="https://www.linkedin.com/in/wei-lin-chang-ba38049a/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+              <a class="about-link" href="https://changweilin.github.io/demo_link/" target="_blank" rel="noopener noreferrer">Portfolio</a>
             </nav>
           </div>
-        </section>
+        </details>
       </div>
     </main>
     <script type="module" src="/static/settings.js"></script>

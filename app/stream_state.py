@@ -283,8 +283,13 @@ class StreamRegistry:
         if not viewers:
             return
 
-        for viewer in viewers:
-            ok = await self._safe_send_viewer_frame(viewer, channel, frame, detection)
+        results = await asyncio.gather(
+            *(
+                self._safe_send_viewer_frame(viewer, channel, frame, detection)
+                for viewer in viewers
+            )
+        )
+        for viewer, ok in zip(viewers, results):
             if not ok:
                 await self.remove_viewer(viewer)
 
@@ -295,8 +300,13 @@ class StreamRegistry:
         for event in events:
             async with self._lock:
                 viewers = self._subscribed_viewers(event.get("camera_id"))
-            for viewer in viewers:
-                if not await self._safe_send_json(viewer, event):
+            if not viewers:
+                continue
+            results = await asyncio.gather(
+                *(self._safe_send_json(viewer, event) for viewer in viewers)
+            )
+            for viewer, ok in zip(viewers, results):
+                if not ok:
                     await self.remove_viewer(viewer)
 
     async def send_camera_command(self, camera_id: str, payload: dict[str, Any]) -> bool:
@@ -329,8 +339,13 @@ class StreamRegistry:
         async with self._lock:
             channel.latest_vlm = payload
             viewers = self._subscribed_viewers(camera_id)
-        for viewer in viewers:
-            if not await self._safe_send_json(viewer, payload):
+        if not viewers:
+            return
+        results = await asyncio.gather(
+            *(self._safe_send_json(viewer, payload) for viewer in viewers)
+        )
+        for viewer, ok in zip(viewers, results):
+            if not ok:
                 await self.remove_viewer(viewer)
 
     def _subscribed_viewers(self, camera_id: str | None) -> list[WebSocket]:
@@ -420,7 +435,6 @@ class StreamRegistry:
             return True
         except Exception:
             return False
-
 
 
 def _aggregate(channels: list[StreamChannel], uptime_sec: float) -> dict[str, Any]:

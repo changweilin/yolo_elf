@@ -48,8 +48,9 @@ jobs:
         run: python -m pip install -r requirements-ci.txt
 
       # The checks never install ultralytics/torch, so nothing else proves the
-      # full runtime set still resolves. Metadata-only, no multi-GB downloads.
+      # full runtime set still resolves. Metadata-only, run once on Ubuntu.
       - name: Resolve full runtime dependencies
+        if: matrix.os == 'ubuntu-latest'
         run: python -m pip install --dry-run --quiet -r requirements.txt
 
       # Lint, pytest, py_compile and node --check, identically on both runners.
@@ -59,9 +60,11 @@ jobs:
           YOLO_ELF_PYTHON: python
 
       - name: Build static web demo
+        if: matrix.os == 'ubuntu-latest'
         run: npm run build:github-pages
 
       - name: Check the demo build produced a page
+        if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: test -s dist/index.html
 

@@ -3,50 +3,46 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>YOLO Elf Viewer</title>
+    <title>YOLO Elf 監看端</title>
     <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
     <script src="/static/theme.js"></script>
-    <link rel="stylesheet" href="/static/app.css?v=ui-11" />
+    <link rel="stylesheet" href="/static/app.css?v=ui-12" />
   </head>
   <body>
     <main class="viewer-shell">
-      <!-- One pane per camera. With a single camera the stage renders exactly
-           one full-bleed pane, which is the original single-stream layout. -->
-      <section class="viewer-stage" id="viewerStage" data-count="1" aria-label="detected stream">
+      <section class="viewer-stage" id="viewerStage" data-count="1" aria-label="偵測串流畫面">
         <div class="viewer-pane" id="viewerPanePrimary">
-          <img id="viewerImage" class="pane-image" alt="Detection preview" />
+          <img id="viewerImage" class="pane-image" alt="偵測預覽" />
           <canvas id="viewerOverlay" class="pane-overlay"></canvas>
-          <div id="emptyState" class="empty-state">Waiting for frames</div>
+          <div id="emptyState" class="empty-state">等待串流影格…</div>
           <span class="pane-label" hidden></span>
         </div>
       </section>
 
-      <!-- VLM scene caption. Shown only on the VLM channel; text comes from the
-           active camera's latest `vlm` payload (description). -->
       <div id="vlmCaption" class="vlm-caption" hidden></div>
 
       <header class="hud topbar">
         <div class="brand"><img src="/static/logo.svg" alt="YOLO Elf" /></div>
-        <nav class="role-switch" aria-label="Mode">
-          <a href="/recorder" aria-label="Recorder" title="Recorder">
+        <nav class="role-switch" aria-label="頁面切換">
+          <a href="/recorder" aria-label="錄影端" title="錄影端">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
               <circle cx="12" cy="13" r="4"></circle>
             </svg>
           </a>
-          <a href="/viewer" aria-current="page" aria-label="Viewer" title="Viewer">
+          <a href="/viewer" aria-current="page" aria-label="監看端" title="監看端">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
               <circle cx="12" cy="12" r="3"></circle>
             </svg>
           </a>
-          <a href="/settings" aria-label="Settings" title="Settings">
+          <a href="/settings" aria-label="設定" title="設定">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
           </a>
-          <a href="/history" aria-label="History" title="History">
+          <a href="/history" aria-label="歷史紀錄" title="歷史紀錄">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <circle cx="12" cy="12" r="9"></circle>
               <path d="M12 7v5l3 2"></path>
@@ -54,15 +50,18 @@
           </a>
         </nav>
         <div class="topbar-actions">
-          <div class="status-row">
-            <span id="viewerSocketStatus" class="chip warn">viewer idle</span>
-            <span id="cameraLinkStatus" class="chip warn">phone idle</span>
-            <span id="phoneStorageStatus" class="chip warn">phone storage idle</span>
-            <span id="modelStatus" class="chip warn">model idle</span>
-            <span id="storageStatus" class="chip warn">storage idle</span>
-            <span id="alertStatus" class="chip warn">alerts off</span>
-          </div>
-          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle theme" title="Toggle theme">
+          <details class="status-popover">
+            <summary class="status-pill" aria-label="展開系統狀態">系統狀態</summary>
+            <div class="status-row status-popover-body">
+              <span id="viewerSocketStatus" class="chip warn">viewer idle</span>
+              <span id="cameraLinkStatus" class="chip warn">phone idle</span>
+              <span id="phoneStorageStatus" class="chip warn">phone storage idle</span>
+              <span id="modelStatus" class="chip warn">model idle</span>
+              <span id="storageStatus" class="chip warn">storage idle</span>
+              <span id="alertStatus" class="chip warn">alerts off</span>
+            </div>
+          </details>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="切換深淺主題" title="切換深淺主題">
             <svg class="theme-icon theme-icon-sun" data-theme-icon-sun aria-hidden="true" viewBox="0 0 24 24" focusable="false">
               <circle cx="12" cy="12" r="4"></circle>
               <path d="M12 2v2"></path>
@@ -83,13 +82,9 @@
 
       <aside class="viewer-panel" id="viewerPanel">
         <div class="panel-header">
-          <span class="panel-title">Stream metrics</span>
+          <span class="panel-title">串流監控</span>
           <div class="panel-header-actions">
-            <a href="/recorder" target="_blank" rel="noreferrer">
-              <button type="button">Open recorder</button>
-            </a>
-            <!-- The panel is taller than a phone viewport, so it collapses to
-                 just this header; on narrow screens it starts collapsed. -->
+            <a class="compact-button link-button" href="/recorder" target="_blank" rel="noreferrer">Open recorder</a>
             <button
               id="panelToggle"
               class="icon-button panel-toggle"
@@ -106,100 +101,83 @@
           </div>
         </div>
         <div class="panel-body" id="viewerPanelBody">
-        <!-- Read-out only. Which heads run (and fast/accurate) is server-side
-             global state — one GPU worker serves the whole machine, so flipping
-             it here would change every other viewer too. It therefore lives with
-             the rest of the detector settings on /settings; this page's job is
-             to show what those heads produced, plus the controls that need the
-             live picture to operate (filters, ROI, camera, snapshot). -->
-        <div class="panel-control panel-control-stacked task-readout">
-          <div class="task-readout-head">
-            <span class="panel-control-label">任務</span>
-            <a id="taskSettingsLink" href="/settings">
-              <button type="button" class="compact-button">變更</button>
-            </a>
+          <div class="panel-control panel-control-stacked task-readout">
+            <div class="task-readout-head">
+              <span class="panel-control-label">任務</span>
+              <a id="taskSettingsLink" href="/settings" class="compact-button link-button">變更</a>
+            </div>
+            <p id="taskHint" class="settings-hint"></p>
           </div>
-          <p id="taskHint" class="settings-hint"></p>
-        </div>
-        <!-- Class swatches (semantic) or the metre range (depth). Empty and
-             hidden for the box tasks, which label themselves on the canvas. -->
-        <div id="rasterLegend" class="raster-legend" hidden></div>
-        <div id="channelGroupControl" class="panel-control" hidden>
-          <span class="panel-control-label">通道</span>
-          <div id="channelGroup" class="segmented-control" role="group" aria-label="偵測通道">
-            <button type="button" data-channel="yolo" aria-pressed="true" title="YOLO：精準框、追蹤、歷史">YOLO</button>
-            <button type="button" data-channel="vlm" aria-pressed="false" title="VLM：開放詞彙框、場景描述（較慢）">VLM</button>
-          </div>
-        </div>
-        <div class="metric-grid">
-          <div class="metric">
-            <div class="metric-label">Frame</div>
-            <div id="frameMetric" class="metric-value">-</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Boxes</div>
-            <div id="boxesMetric" class="metric-value">-</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Inference</div>
-            <div id="inferenceMetric" class="metric-value">-</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Dropped</div>
-            <div id="droppedMetric" class="metric-value">-</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Recordings</div>
-            <div id="recordingMetric" class="metric-value">-</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Remote uploads</div>
-            <div id="uploadMetric" class="metric-value">-</div>
-          </div>
-        </div>
-        <div id="cameraBar" class="panel-control camera-bar" hidden>
-          <span class="panel-control-label">相機</span>
-          <div id="cameraTabs" class="filter-chips"></div>
-        </div>
-        <!-- Box-only controls: hidden while no box head runs, since a class
-             filter and an ROI both act on boxes that would not exist. -->
-        <div id="viewFilterControl" class="panel-control view-filter">
-          <div class="view-filter-head">
-            <span class="panel-control-label">顯示過濾</span>
-            <button id="saveFrameButton" type="button" class="compact-button">存圖</button>
-          </div>
-          <div id="classFilterList" class="filter-chips"></div>
-          <label class="filter-conf">
-            <span class="panel-control-label">最低信心</span>
-            <input id="viewerMinConf" type="range" min="0" max="0.95" step="0.05" value="0" />
-            <output id="viewerMinConfValue" class="filter-conf-value">0%</output>
-          </label>
-          <p id="saveFrameHint" class="settings-hint" hidden></p>
-        </div>
-        <div id="zoneEditorControl" class="panel-control zone-editor">
-          <div class="zone-editor-head">
-            <span class="panel-control-label">ROI 區域</span>
-            <button id="zoneEditToggle" type="button" class="compact-button">編輯</button>
-          </div>
-          <div id="zoneDraftBar" class="zone-draft" hidden>
-            <span id="zoneDraftHint" class="settings-hint">點擊畫面加入頂點（至少 3 點）</span>
-            <div class="zone-draft-actions">
-              <button id="zoneFinishButton" type="button" class="compact-button">完成</button>
-              <button id="zoneUndoButton" type="button" class="compact-button">退一步</button>
-              <button id="zoneClearButton" type="button" class="compact-button">清除</button>
+          <div id="rasterLegend" class="raster-legend" hidden></div>
+          <div id="channelGroupControl" class="panel-control" hidden>
+            <span class="panel-control-label">通道</span>
+            <div id="channelGroup" class="segmented-control" role="group" aria-label="偵測通道">
+              <button type="button" data-channel="yolo" aria-pressed="true" title="YOLO：精準框、追蹤、歷史">YOLO</button>
+              <button type="button" data-channel="vlm" aria-pressed="false" title="VLM：開放詞彙框、場景描述">VLM</button>
             </div>
           </div>
-          <ul id="zoneList" class="zone-list"></ul>
-        </div>
-        <div id="errorLine" class="error-line" hidden></div>
+          <div class="metric-grid">
+            <div class="metric">
+              <div class="metric-label">影格</div>
+              <div id="frameMetric" class="metric-value">-</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">偵測框</div>
+              <div id="boxesMetric" class="metric-value">-</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">推論延遲</div>
+              <div id="inferenceMetric" class="metric-value">-</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">略過影格</div>
+              <div id="droppedMetric" class="metric-value">-</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">本機錄影</div>
+              <div id="recordingMetric" class="metric-value">-</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">遠端上傳</div>
+              <div id="uploadMetric" class="metric-value">-</div>
+            </div>
+          </div>
+          <div id="cameraBar" class="panel-control camera-bar" hidden>
+            <span class="panel-control-label">相機</span>
+            <div id="cameraTabs" class="filter-chips"></div>
+          </div>
+          <div id="viewFilterControl" class="panel-control view-filter">
+            <div class="view-filter-head">
+              <span class="panel-control-label">顯示過濾</span>
+              <button id="saveFrameButton" type="button" class="compact-button">存圖</button>
+            </div>
+            <div id="classFilterList" class="filter-chips"></div>
+            <label class="filter-conf">
+              <span class="panel-control-label">最低信心</span>
+              <input id="viewerMinConf" type="range" min="0" max="0.95" step="0.05" value="0" />
+              <output id="viewerMinConfValue" class="filter-conf-value">0%</output>
+            </label>
+            <p id="saveFrameHint" class="settings-hint" hidden></p>
+          </div>
+          <div id="zoneEditorControl" class="panel-control zone-editor">
+            <div class="zone-editor-head">
+              <span class="panel-control-label">ROI 區域</span>
+              <button id="zoneEditToggle" type="button" class="compact-button">編輯</button>
+            </div>
+            <div id="zoneDraftBar" class="zone-draft" hidden>
+              <span id="zoneDraftHint" class="settings-hint">點擊畫面加入頂點（至少 3 點）</span>
+              <div class="zone-draft-actions">
+                <button id="zoneFinishButton" type="button" class="compact-button">完成</button>
+                <button id="zoneUndoButton" type="button" class="compact-button">退一步</button>
+                <button id="zoneClearButton" type="button" class="compact-button">清除</button>
+              </div>
+            </div>
+            <ul id="zoneList" class="zone-list"></ul>
+          </div>
+          <div id="errorLine" class="error-line" hidden></div>
         </div>
       </aside>
 
-      <!-- Player controls. On the stage rather than in the panel because the
-           panel is a collapsed bottom sheet on phones and half of it hides when
-           no box head runs; these two have to stay one tap away in both cases.
-           Placed after the panel in the DOM so CSS can hide them while the
-           sheet is open (they would be underneath it anyway). -->
       <div class="hud playerbar" id="playerBar">
         <button
           id="pauseButton"
@@ -234,6 +212,7 @@
         </button>
       </div>
     </main>
+    <script type="module" src="/static/status-pill.js?v=ui-12"></script>
     <script type="module" src="/static/viewer.js?v=tasks-in-settings-1"></script>
   </body>
 </html>

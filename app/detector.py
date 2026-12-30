@@ -202,6 +202,8 @@ class YoloDetector:
         self._warmup_ms = 0.0
         self._load_error: str | None = None
         self._last_warmup_error: str | None = None
+        self._cuda_info_cache: tuple[bool | None, int | None, str | None, str | None, str | None] | None = None
+        self._semantic_palette_cache: Any = None
 
     @property
     def mode(self) -> str:
@@ -1215,7 +1217,9 @@ class YoloDetector:
 
         if task == "depth":
             return self._encode_depth(data, np)
-        return self._encode_semantic(data, names, np)
+        from app.detector_postprocess import encode_semantic_raster
+
+        return encode_semantic_raster(data, names, np, self.settings.raster_max_size)
 
     def _encode_semantic(self, data: Any, names: dict[int, str], np: Any) -> dict[str, Any]:
         """Colourise a class-index map with a stable per-class palette."""
@@ -1287,7 +1291,7 @@ class YoloDetector:
                 Image.NEAREST,
             )
         buffer = io.BytesIO()
-        image.save(buffer, format="PNG", optimize=True)
+        image.save(buffer, format="PNG", compress_level=1)
         return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
     def _extract_boxes(
@@ -1309,6 +1313,41 @@ class YoloDetector:
         result_boxes = getattr(result, "boxes", None)
         if result_boxes is None:
             return extracted
+
+        xyxy_tensor = getattr(result_boxes, "xyxy", None)
+        cls_tensor = getattr(result_boxes, "cls", None)
+        conf_tensor = getattr(result_boxes, "conf", None)
+        if xyxy_tensor is not None and cls_tensor is not None and conf_tensor is not None:
+            try:
+                all_xyxy = xyxy_tensor.detach().cpu().tolist()
+                all_cls = cls_tensor.detach().cpu().tolist()
+                all_conf = conf_tensor.detach().cpu().tolist()
+                ids_tensor = getattr(result_boxes, "id", None)
+                if ids_tensor is None:
+                    all_ids: list[int | None] = [None] * len(all_xyxy)
+                else:
+                    try:
+                        all_ids = [int(value) for value in ids_tensor.detach().cpu().tolist()]
+                    except Exception:
+                        all_ids = [None] * len(all_xyxy)
+                for box_xyxy, raw_cls, raw_conf, track_id in zip(
+                    all_xyxy, all_cls, all_conf, all_ids
+                ):
+                    class_id = int(raw_cls)
+                    extracted.append(
+                        {
+                            "xyxy": clamp_xyxy(box_xyxy, width, height),
+                            "class_id": class_id,
+                            "label": resolved_names.get(class_id, str(class_id)),
+                            "confidence": round(float(raw_conf), 4),
+                            "track_id": track_id,
+                        }
+                    )
+                self._attach_masks(extracted, result, width, height)
+                self._attach_keypoints(extracted, result, width, height)
+                return extracted
+            except Exception:
+                extracted.clear()
 
         for box in result_boxes:
             xyxy = box.xyxy[0].detach().cpu().tolist()

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from app.config import Settings
@@ -32,6 +32,18 @@ class Zone:
     name: str
     points: tuple[tuple[float, float], ...]
     anchor: str
+    _bounds: tuple[float, float, float, float] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        xs = [p[0] for p in self.points]
+        ys = [p[1] for p in self.points]
+        object.__setattr__(self, "_bounds", (min(xs), min(ys), max(xs), max(ys)))
+
+    def contains_normalized(self, x: float, y: float) -> bool:
+        min_x, min_y, max_x, max_y = self._bounds
+        if x < min_x or x > max_x or y < min_y or y > max_y:
+            return False
+        return point_in_polygon(x, y, self.points)
 
     def anchor_point(self, xyxy: list[float]) -> tuple[float, float]:
         """Return the pixel point tested for membership: box centre or foot."""
@@ -185,7 +197,7 @@ class ZoneEngine:
             if xyxy and width and height:
                 for zone in zones:
                     px, py = zone.anchor_point(xyxy)
-                    if point_in_polygon(px / width, py / height, zone.points):
+                    if zone.contains_normalized(px / width, py / height):
                         names.append(zone.name)
                         counts[zone.name] += 1
             box["zones"] = names

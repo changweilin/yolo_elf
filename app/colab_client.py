@@ -21,6 +21,11 @@ from typing import Any
 
 from app.config import Settings
 
+try:
+    import httpx
+except ImportError:  # pragma: no cover - optional fallback when httpx is absent
+    httpx = None  # type: ignore[assignment]
+
 
 class ColabGpuError(RuntimeError):
     """Raised when Colab GPU remote inference fails or is misconfigured."""
@@ -99,13 +104,23 @@ class ColabGpuClient:
         self._fallback_local = bool(settings.colab_gpu_fallback_local)
         self._url = ""
         self._token = ""
+        self._custom_opener = opener is not None
         self._opener = opener or urllib.request.build_opener(_NoRedirectHandler())
+        self._http_client: Any = (
+            httpx.Client(timeout=self._timeout, follow_redirects=False)
+            if (not self._custom_opener and httpx is not None)
+            else None
+        )
         if self._enabled:
             self._url = validate_colab_url(settings.colab_gpu_url)
             token = settings.colab_gpu_token.strip()
             if not token:
                 raise ValueError("COLAB_GPU_TOKEN must be set when COLAB_GPU_ENABLED is true")
             self._token = token
+
+    def close(self) -> None:
+        if self._http_client is not None:
+            self._http_client.close()
 
     def __repr__(self) -> str:
         masked = "***" if self._token else ""
@@ -143,15 +158,31 @@ class ColabGpuClient:
         return headers
 
     def _request_json(self, req: urllib.request.Request) -> dict[str, Any]:
-        try:
-            with self._opener.open(req, timeout=self._timeout) as resp:
-                raw = resp.read().decode("utf-8")
-        except ColabGpuError:
-            raise
-        except urllib.error.HTTPError as exc:
-            raise ColabGpuError(f"Colab GPU HTTP error ({exc.code})") from exc
-        except Exception as exc:
-            raise ColabGpuError(f"Colab GPU request failed: {type(exc).__name__}") from exc
+        if self._http_client is not None:
+            try:
+                resp = self._http_client.request(
+                    req.get_method(),
+                    req.full_url,
+                    content=req.data,
+                    headers=dict(req.header_items()),
+                )
+            except Exception as exc:
+                raise ColabGpuError(f"Colab GPU request failed: {type(exc).__name__}") from exc
+            if 300 <= resp.status_code < 400:
+                raise ColabGpuError(f"Colab GPU endpoint returned unexpected redirect ({resp.status_code})")
+            if resp.status_code >= 400:
+                raise ColabGpuError(f"Colab GPU HTTP error ({resp.status_code})")
+            raw = resp.text
+        else:
+            try:
+                with self._opener.open(req, timeout=self._timeout) as resp:
+                    raw = resp.read().decode("utf-8")
+            except ColabGpuError:
+                raise
+            except urllib.error.HTTPError as exc:
+                raise ColabGpuError(f"Colab GPU HTTP error ({exc.code})") from exc
+            except Exception as exc:
+                raise ColabGpuError(f"Colab GPU request failed: {type(exc).__name__}") from exc
         try:
             data = json.loads(raw)
         except json.JSONDecodeError as exc:

@@ -27,11 +27,17 @@ function copyStaticAssets() {
   });
 }
 
-function rewriteHtml(html, { assetPrefix, phoneHref }) {
+function rewriteHtml(html, { assetPrefix, phoneHref, viewerHref }) {
   return html
     .replaceAll('href="/static/', `href="${assetPrefix}static/`)
     .replaceAll('src="/static/', `src="${assetPrefix}static/`)
     .replaceAll('href="/phone"', `href="${phoneHref}"`)
+    .replaceAll('href="/recorder"', `href="${phoneHref}"`)
+    .replaceAll('href="/viewer"', `href="${viewerHref}"`)
+    // Hide server-only pages (/settings, /history) in static GitHub Pages demo so nav never 404s.
+    .replaceAll('<a href="/settings"', '<a href="/settings" hidden')
+    .replaceAll('<a href="/history"', '<a href="/history" hidden')
+    .replaceAll('<a id="taskSettingsLink" href="/settings"', '<a id="taskSettingsLink" href="/settings" hidden')
     .replace(
       new RegExp(`src="${assetPrefix}static/phone\\.js([^"]*)"`),
       (_match, query) =>
@@ -59,14 +65,17 @@ copyStaticAssets();
 writePage("viewer.html", "index.html", {
   assetPrefix: "./",
   phoneHref: "./phone/",
+  viewerHref: "./",
 });
 writePage("viewer.html", path.join("viewer", "index.html"), {
   assetPrefix: "../",
   phoneHref: "../phone/",
+  viewerHref: "../viewer/",
 });
 writePage("phone.html", path.join("phone", "index.html"), {
   assetPrefix: "../",
   phoneHref: "../phone/",
+  viewerHref: "../viewer/",
 });
 
 fs.writeFileSync(

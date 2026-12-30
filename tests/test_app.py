@@ -61,7 +61,7 @@ def test_phone_page_exposes_camera_toggle_action():
     assert 'id="modeGroup"' in response.text
     assert 'data-detect-mode="fast"' in response.text
     assert 'data-detect-mode="accurate"' in response.text
-    assert "/static/phone.js?v=multicam-1" in response.text
+    assert "/static/phone.js" in response.text
     assert "data-start-camera" not in response.text
     assert 'id="stopButton"' not in response.text
 

@@ -3,35 +3,35 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>YOLO Elf History</title>
+    <title>YOLO Elf 歷史紀錄</title>
     <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
     <script src="/static/theme.js"></script>
-    <link rel="stylesheet" href="/static/app.css?v=history-2" />
+    <link rel="stylesheet" href="/static/app.css?v=ui-12" />
   </head>
   <body class="settings-page">
     <main class="settings-shell">
       <header class="hud topbar settings-topbar">
         <div class="brand"><img src="/static/logo.svg" alt="YOLO Elf" /></div>
-        <nav class="role-switch" aria-label="Mode">
-          <a href="/recorder" aria-label="Recorder" title="Recorder">
+        <nav class="role-switch" aria-label="頁面切換">
+          <a href="/recorder" aria-label="錄影端" title="錄影端">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
               <circle cx="12" cy="13" r="4"></circle>
             </svg>
           </a>
-          <a href="/viewer" aria-label="Viewer" title="Viewer">
+          <a href="/viewer" aria-label="監看端" title="監看端">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
               <circle cx="12" cy="12" r="3"></circle>
             </svg>
           </a>
-          <a href="/settings" aria-label="Settings" title="Settings">
+          <a href="/settings" aria-label="設定" title="設定">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
           </a>
-          <a href="/history" aria-current="page" aria-label="History" title="History">
+          <a href="/history" aria-current="page" aria-label="歷史紀錄" title="歷史紀錄">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <circle cx="12" cy="12" r="9"></circle>
               <path d="M12 7v5l3 2"></path>
@@ -39,7 +39,7 @@
           </a>
         </nav>
         <div class="topbar-actions">
-          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle theme" title="Toggle theme">
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="切換深淺主題" title="切換深淺主題">
             <svg class="theme-icon theme-icon-sun" data-theme-icon-sun aria-hidden="true" viewBox="0 0 24 24" focusable="false">
               <circle cx="12" cy="12" r="4"></circle>
               <path d="M12 2v2"></path>
@@ -62,7 +62,25 @@
         <section class="settings-card" aria-labelledby="historyTitle">
           <div class="panel-header">
             <span class="panel-title" id="historyTitle">偵測歷史</span>
-            <span id="historyState" class="chip warn">載入中…</span>
+            <div class="panel-header-actions">
+              <button id="exportCsvButton" type="button" class="compact-button" disabled>匯出 CSV</button>
+              <span id="historyState" class="chip warn">載入中…</span>
+            </div>
+          </div>
+
+          <div id="historySummary" class="history-summary" aria-label="歷史摘要">
+            <div class="metric">
+              <div class="metric-label">出現次數</div>
+              <div id="summaryTotal" class="metric-value">0</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">最常出現類別</div>
+              <div id="summaryTopLabel" class="metric-value">—</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">平均停留 (秒)</div>
+              <div id="summaryAvgDwell" class="metric-value">0.0</div>
+            </div>
           </div>
 
           <form id="historyFilters" class="history-filters">
@@ -90,6 +108,10 @@
             </div>
           </form>
 
+          <div id="historyQuickBar" class="history-quick-bar" hidden>
+            <div id="historyQuickLabels" class="filter-chips"></div>
+          </div>
+
           <div id="historyError" class="error-line" hidden></div>
 
           <div class="history-table-wrap">
@@ -113,6 +135,6 @@
         </section>
       </div>
     </main>
-    <script type="module" src="/static/history.js?v=multicam-1"></script>
+    <script type="module" src="/static/history.js?v=ui-12"></script>
   </body>
 </html>

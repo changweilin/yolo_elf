@@ -129,6 +129,8 @@ class EventStore:
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.path)
         connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.execute("PRAGMA busy_timeout=5000")
         return connection
 
     def _ensure_schema(self, connection: sqlite3.Connection) -> None:
@@ -158,6 +160,9 @@ class EventStore:
             connection.execute("ALTER TABLE sightings ADD COLUMN camera_id TEXT")
         connection.execute(
             "CREATE INDEX IF NOT EXISTS idx_sightings_last_seen ON sightings(last_seen)"
+        )
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_sightings_first_seen ON sightings(first_seen DESC)"
         )
         connection.execute(
             "CREATE INDEX IF NOT EXISTS idx_sightings_camera ON sightings(camera_id)"
